@@ -1,0 +1,83 @@
+case_id,symptom,topology_note,concept_tag,severity,show_outputs,expected_fault,osi_layer
+NET-001,PC1 can reach its gateway but not Server1 in VLAN 30,Router-on-a-stick is used; G0/0.30 is present but administratively down.,Inter-VLAN Routing,High,"GigabitEthernet0/0.10 is up, line protocol is up
+GigabitEthernet0/0.30 is administratively down, line protocol is down",G0/0.30 is shut down.,Layer 3
+NET-002,Users in VLAN 20 receive addresses but cannot leave the subnet,DHCP scope is active; clients receive 10.20.0.x addresses.,Gateway,High,"ipconfig: IPv4 10.20.0.44
+Default Gateway: 10.20.0.1
+show ip interface brief: G0/0.20 10.20.0.254 up/up",Client gateway is incorrectly configured as 10.20.0.1 instead of 10.20.0.254.,Layer 3
+NET-003,Two hosts intermittently lose connectivity after a new laptop joins,Access switch has static addressing on a small lab VLAN.,Duplicate IP,Critical,"PC-A: 192.168.40.15/24
+PC-B: 192.168.40.15/24
+ARP table alternates between two MAC addresses",Duplicate IPv4 address assigned to two hosts.,Layer 3
+NET-004,Finance VLAN has no DHCP leases,DHCP server is reachable from the switch through a routed interface.,DHCP,High,"show run interface Vlan40: ip helper-address 10.99.0.10
+show ip route: 10.99.0.0/24 missing",No route exists toward the DHCP server network.,Layer 3
+NET-005,DNS names fail but direct IP pings succeed,Client has network reachability to the DNS server.,DNS,Medium,"ping 10.50.0.20 succeeds
+nslookup intranet.local -> Server Unreachable
+ipconfig /all -> DNS Server 10.50.0.99",Client points to the wrong DNS server.,Layer 7
+NET-006,Only the guest VLAN can access an internal database,Guest isolation ACL is intended to block 10.60.0.0/24 from 10.10.0.0/16.,ACL,Critical,"show access-lists GUEST-IN
+permit ip any 10.10.0.0 0.0.255.255
+show run interface Vlan60 -> ip access-group GUEST-IN in",ACL contains an overly broad permit to the internal network.,Layer 3/4
+NET-007,NAT clients cannot access the simulated Internet,Inside/outside interfaces are configured on the edge router.,NAT,High,"show ip nat translations -> empty
+show run | include ip nat inside
+G0/0 inside, G0/1 outside",Inside source addresses are not being matched by the NAT ACL.,Layer 3
+NET-008,A trunk carries VLAN 10 but not VLAN 30,Two switches connect through a trunk.,VLAN Trunking,High,"show interfaces trunk
+Port Fa0/24 allowed VLANs: 10,20
+VLAN 30 active on both switches",VLAN 30 is absent from the trunk allowed list.,Layer 2
+NET-009,A newly created VLAN is not present on the access switch,Host port is configured for VLAN 70.,VLAN,Medium,"show vlan brief -> VLAN 70 not listed
+interface Fa0/8 -> switchport access vlan 70",VLAN 70 was never created on the switch.,Layer 2
+NET-010,Router reports an OSPF neighbor stuck in INIT,Point-to-point lab link is up.,Routing Protocol,High,"show ip ospf neighbor
+10.1.1.2 FULL
+10.1.1.3 INIT",Hello packets are received but neighbor adjacency is not completing; inspect area/network settings.,Layer 3
+NET-011,Static route exists but traffic takes the wrong path,Two equal-looking routes are visible.,Routing,Medium,"show ip route 172.16.50.0
+S 172.16.50.0/24 [1/0] via 10.0.0.2
+S 172.16.50.0/24 [1/0] via 10.0.0.3",Unintended duplicate static routes create an ambiguous path.,Layer 3
+NET-012,PC receives APIPA address in the lab,DHCP server is on a different subnet.,DHCP,High,"ipconfig -> 169.254.22.18
+show run interface Vlan80 -> no ip helper-address",DHCP relay helper is missing on the client VLAN interface.,Layer 3
+NET-013,Web server is reachable by IP but HTTPS fails,HTTP works on TCP/80; HTTPS should use TCP/443.,ACL,High,"show access-lists WEB-IN
+permit tcp any host 10.70.0.10 eq 80
+no permit for eq 443",ACL permits HTTP but blocks HTTPS.,Layer 4
+NET-014,Wireless clients connect to SSID but cannot reach DHCP,AP is mapped to the wrong switch VLAN.,Wireless,High,"show vlan brief -> WLAN VLAN 90 active
+AP switchport -> access VLAN 10
+Client receives 169.254.x.x",AP uplink is assigned to the wrong VLAN.,Layer 2
+NET-015,Voice phones obtain data addresses instead of voice addresses,Switch supports access VLAN plus voice VLAN.,Voice VLAN,Medium,"interface Fa0/12
+switchport access vlan 10
+switchport voice vlan 20 absent",Voice VLAN is not configured on the phone port.,Layer 2
+NET-016,Intermittent packet loss appears only on one switch port,Physical interface shows errors.,Interface Health,High,"show interfaces Fa0/18
+input errors 1842
+CRC 1760
+line protocol up",Physical-layer errors indicate cabling or interface hardware problems.,Layer 1
+NET-017,Remote subnet is unreachable after router reboot,Static route was configured temporarily during testing.,Routing,High,"show ip route 192.168.90.0
+% Network not in table
+startup-config contains no route",Required static route was not saved to startup configuration.,Layer 3
+NET-018,Users can ping a server but cannot open its application,Server listens on TCP/8080 rather than TCP/80.,Application,Medium,"ping 10.80.0.10 succeeds
+show access-lists APP-IN permits tcp any host 10.80.0.10 eq 80",Application port mismatch: service is on 8080 while policy permits 80.,Layer 7
+NET-019,VLAN 55 hosts cannot communicate with each other,Ports are intended to be in the same access VLAN.,Switchport,High,"show interfaces Fa0/3 switchport -> access VLAN 55
+show interfaces Fa0/4 switchport -> access VLAN 50",One endpoint is assigned to the wrong access VLAN.,Layer 2
+NET-020,DHCP works for wired users but not the lab Wi-Fi,Wireless VLAN uses a separate gateway interface.,DHCP,High,"Vlan91: 10.91.0.1/24 up/up
+no ip helper-address configured",Wireless VLAN lacks DHCP relay configuration.,Layer 3
+NET-021,A branch router cannot form an EIGRP neighbor,Both routers use EIGRP AS 100.,Routing Protocol,High,"show ip eigrp neighbors -> none
+R1 network 10.10.10.0/24
+R2 link is 10.10.20.0/30",EIGRP network statement does not include the actual transit subnet.,Layer 3
+NET-022,Only one direction of a TCP session works through NAT,Static translation was configured for a server.,NAT,Critical,"show ip nat translations
+10.100.0.10 <-> 203.0.113.10
+ACL denies return traffic from outside",Outside-to-inside return traffic is blocked by the edge ACL.,Layer 3/4
+NET-023,Management SSH works from one VLAN but not another,VTY access is restricted to management subnet.,SSH,Medium,"line vty 0 4
+access-class MGMT-ONLY in
+MGMT-ONLY permits 10.10.10.0/24",Source VLAN is not included in the VTY access policy.,Layer 4/7
+NET-024,Switch CPU rises when a loop is introduced,Two access ports accidentally connect back to the same switch.,STP,Critical,"show spanning-tree
+Topology changes increasing rapidly
+Two redundant access links forwarding",Spanning Tree is not blocking the unintended redundant path.,Layer 2
+NET-025,A server gets the wrong subnet mask,Server should be in /24 network.,Subnet Mask,High,"Server IP 10.25.5.20
+Mask 255.255.0.0
+Gateway 10.25.5.1",Server has /16 mask instead of required /24.,Layer 3
+NET-026,Default route is configured but internet simulation still fails,Edge router has an upstream next hop.,Default Route,High,"show ip route 0.0.0.0
+S* 0.0.0.0/0 via 10.0.0.254
+show interfaces G0/1 -> 10.0.1.2/30",Default route points to a next hop outside the connected upstream subnet.,Layer 3
+NET-027,ACL counters stay at zero despite matching traffic,ACL exists and is attached to an interface.,ACL Placement,High,"show run interface G0/0
+ip access-group LAN-OUT out
+Traffic enters through G0/1",ACL is applied in the wrong direction/interface for the intended traffic.,Layer 3/4
+NET-028,A port is administratively down after maintenance,Endpoint is known to be powered on.,Interface State,Medium,"show interfaces Fa0/22 status -> disabled
+show run interface Fa0/22 -> shutdown",Access port was left administratively shut down.,Layer 2
+NET-029,IPv6 hosts communicate locally but not across routers,IPv6 routing is not enabled globally.,IPv6 Routing,High,"show ipv6 route -> connected routes only
+show run -> no ipv6 unicast-routing",IPv6 forwarding is disabled on the router.,Layer 3
+NET-030,A trunk is up but native VLAN mismatch warnings appear,Two switches use different native VLANs.,Trunk Native VLAN,Medium,"SW1 native VLAN 99
+SW2 native VLAN 1
+%CDP-4-NATIVE_VLAN_MISMATCH",Native VLAN configuration differs across the trunk endpoints.,Layer 2
